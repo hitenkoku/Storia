@@ -14,6 +14,7 @@ import {
   Sparkles,
   Sprout,
   Tag,
+  Trash2,
   X,
 } from "lucide-react";
 import { FormEvent, type CompositionEvent as ReactCompositionEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +23,7 @@ import { DEFAULT_LINK_KIND, LINK_KINDS, isLinkKind, normalizeLinks, toggleItemLi
 import { discoverItems, localDay, restoredItemId } from "./discovery";
 import { graphPositions, isolatedItemIds, writingStats } from "./exploration";
 import { CloudBackup } from "./CloudBackup";
+import { deleteWorkItem } from "./deletion";
 import { WritingSoundSettings } from "./WritingSoundSettings";
 import { WritingSoundEngine, isCompositionCommit, isConfirmedWritingInput, loadWritingSoundSettings, saveWritingSoundSettings, type WritingSoundSettings as WritingSoundPreferences } from "./writingSound";
 
@@ -161,6 +163,13 @@ const UI_TEXT = {
     libraryAriaLabel: "Fumitoria ライブラリ",
     localeLabel: "言語",
     addArticle: "記事を追加",
+    deleteArticle: "記事を削除",
+    deleteIdea: "アイデアを削除",
+    deleteConfirm: "削除する",
+    deleteHeading: "この素材を削除しますか？",
+    deleteWarning: "本文・履歴と、この素材へのリンクが削除されます。他の素材の本文は残ります。この操作は元に戻せません。",
+    emptyWorkspace: "記事・アイデアはまだありません",
+    emptyWorkspaceHelp: "新しく記事やアイデアを追加して、執筆を始めましょう。",
     addIdea: "アイデアを追加",
     quickCaptureLabel: "断片クイックキャプチャ",
     quickCapturePlaceholder: "一行の断片をすぐ残す",
@@ -252,6 +261,13 @@ const UI_TEXT = {
     libraryAriaLabel: "Fumitoria library",
     localeLabel: "Language",
     addArticle: "Add article",
+    deleteArticle: "Delete article",
+    deleteIdea: "Delete idea",
+    deleteConfirm: "Delete",
+    deleteHeading: "Delete this item?",
+    deleteWarning: "Its content, history, and links to this item will be deleted. Other items' content will remain. This cannot be undone.",
+    emptyWorkspace: "No articles or ideas yet",
+    emptyWorkspaceHelp: "Add an article or idea to start writing.",
     addIdea: "Add idea",
     quickCaptureLabel: "Quick capture fragment",
     quickCapturePlaceholder: "Capture a one-line fragment",
@@ -700,6 +716,11 @@ function App() {
       ...card, item: workspace.items.find((item) => item.id === card.id)!,
     })),
   }));
+  const [deleteTarget, setDeleteTarget] = useState<WorkItem | null>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const deleteCancelRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const addArticleRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<Draft>(() => makeDraft(workspace.items.find((item) => item.id === selectedId)));
   const [verticalReading, setVerticalReading] = useState(false);
@@ -723,7 +744,7 @@ function App() {
   const startTemplateLabels = START_TEMPLATE_LABELS[locale];
 
   useEffect(() => {
-    if (!focusMode) return;
+    if (!focusMode || deleteTarget) return;
     const exitOnEscape = (event: KeyboardEvent) => {
       // Escape may belong to an IME candidate list or an open native control.
       if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
@@ -734,7 +755,16 @@ function App() {
     };
     window.addEventListener("keydown", exitOnEscape);
     return () => window.removeEventListener("keydown", exitOnEscape);
-  }, [focusMode]);
+  }, [focusMode, deleteTarget]);
+
+  useEffect(() => {
+    if (deleteTarget) {
+      deleteDialogRef.current?.showModal();
+      deleteCancelRef.current?.focus();
+    } else {
+      deleteDialogRef.current?.close();
+    }
+  }, [deleteTarget]);
 
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const workspaceRef = useRef(workspace);
@@ -812,9 +842,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (selectedItem) {
-      setDraft(makeDraft(selectedItem));
-    }
+    setDraft(makeDraft(selectedItem));
   }, [selectedItem?.id]);
 
   const filteredItems = useMemo(() => {
@@ -1094,6 +1122,20 @@ function App() {
     setDraft(makeDraft(item));
   };
 
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    setWorkspace((current) => deleteWorkItem(current, id));
+    setDiscovery((current) => ({ ...current, cards: current.cards.filter((card) => card.id !== id) }));
+    setEditingRevisionId("");
+    setRevisionNoteDraft("");
+    setOpenRevisionDiffs({});
+    setRevisionDiffCache({});
+    setDeleteTarget(null);
+    setFocusMode(false);
+    requestAnimationFrame(() => (deleteButtonRef.current ?? addArticleRef.current)?.focus());
+  };
+
   const createItem = (type: WorkType) => {
     const timestamp = nowIso();
     const id = newId();
@@ -1262,7 +1304,7 @@ function App() {
         <CloudBackup workspace={workspace} locale={locale} writingSound={writingSound} />
 
         <div className="toolbar">
-          <button className="icon-button" type="button" onClick={() => createItem("article")} title={text.addArticle} aria-label={text.addArticle}>
+          <button ref={addArticleRef} className="icon-button" type="button" onClick={() => createItem("article")} title={text.addArticle} aria-label={text.addArticle}>
             <FileText size={18} aria-hidden="true" />
           </button>
           <button className="icon-button" type="button" onClick={() => createItem("idea")} title={text.addIdea} aria-label={text.addIdea}>
@@ -1373,6 +1415,10 @@ function App() {
               />
             </div>
             <div className="editor-actions">
+              <button ref={deleteButtonRef} className="delete-button" type="button" onClick={() => setDeleteTarget(selectedItem)}>
+                <Trash2 size={16} aria-hidden="true" />
+                {selectedItem.type === "article" ? text.deleteArticle : text.deleteIdea}
+              </button>
               <button
                 ref={focusToggleRef}
                 className="focus-toggle"
@@ -1487,7 +1533,19 @@ function App() {
         </form>
       )}
 
-      <section className="knowledge-pane" aria-label={text.graphAndMetadata}>
+      {!selectedItem && (
+        <section className="editor-pane empty-workspace">
+          <h1>{text.emptyWorkspace}</h1>
+          <p>{text.emptyWorkspaceHelp}</p>
+          {saveFailed && <div role="alert">{text.saveFailed} <button type="button" onClick={persistWorkspace}>{text.retrySave}</button></div>}
+          <div className="empty-workspace-actions">
+            <button className="primary-button" type="button" onClick={() => createItem("article")}>{text.addArticle}</button>
+            <button type="button" onClick={() => createItem("idea")}>{text.addIdea}</button>
+          </div>
+        </section>
+      )}
+
+      {selectedItem && <section className="knowledge-pane" aria-label={text.graphAndMetadata}>
         <div className="tabs">
           <button type="button" className={view === "preview" ? "selected" : ""} onClick={() => setView("preview")}>
             <BookOpen size={16} aria-hidden="true" />
@@ -1739,7 +1797,17 @@ function App() {
             {revisionsForSelected.length === 0 && <p className="muted">{text.emptyHistory}</p>}
           </div>
         </div>
-      </section>
+      </section>}
+      <dialog ref={deleteDialogRef} className="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-warning"
+        onCancel={() => setDeleteTarget(null)} onClose={() => setDeleteTarget(null)}>
+        <h2 id="delete-heading">{text.deleteHeading}</h2>
+        <p className="delete-item-title">{deleteTarget?.title}</p>
+        <p id="delete-warning">{text.deleteWarning}</p>
+        <div className="delete-dialog-actions">
+          <button ref={deleteCancelRef} type="button" onClick={() => setDeleteTarget(null)}>{text.cancel}</button>
+          <button className="delete-button" type="button" onClick={confirmDelete}>{text.deleteConfirm}</button>
+        </div>
+      </dialog>
     </main>
   );
 }

@@ -44,13 +44,13 @@ Add a “next writing step” note before you stop. Fumitoria restores the piece
 
 ## Download
 
-The project has been renamed from Storia to Fumitoria. The published v0.1.0 preview packages are still named **Storia**; see [GitHub Releases](https://github.com/hitenkoku/Storia/releases) and the original [Storia v0.1.0 release notes](docs/releases/v0.1.0.md). This rename does not create a new release or change the version.
+Download [Fumitoria v0.2.2 Preview](https://github.com/hitenkoku/Storia/releases/tag/v0.2.2) and choose the package for your system.
 
-Choose the package for your system:
+The older v0.1.0 preview was released under the name **Storia**; see its [release notes](docs/releases/v0.1.0.md) for reference.
 
 - **Windows:** `.msi` or `.exe`
 - **macOS Apple silicon:** the `aarch64` `.dmg`
-- **macOS Intel:** the `x86_64` `.dmg`
+- **macOS Intel:** the `x64` `.dmg`
 - **Linux:** `.AppImage` or `.deb`
 
 Fumitoria is in early preview. The first packages are not backed by paid Windows or Apple distribution certificates. Your operating system may therefore ask you to confirm that you trust the application. macOS builds use an ad-hoc signature, but macOS may still require approval in Privacy & Security.

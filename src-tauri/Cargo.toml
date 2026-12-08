@@ -1,6 +1,6 @@
 [package]
 name = "fumitoria"
-version = "0.1.0"
+version = "0.2.2"
 description = "A writing workspace for web novels, articles, ideas, and revision graphs."
 authors = ["DustInDark"]
 edition = "2021"

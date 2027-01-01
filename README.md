@@ -59,7 +59,16 @@ Fumitoria is in early preview. The first packages are not backed by paid Windows
 
 Fumitoria was previously named Storia. The app identifier, local storage keys, backup format, and OS credential-store service retain their original identifiers to preserve compatibility with existing workspaces, settings, credentials, and backups. New backup filenames use the `fumitoria-backup-` prefix. GitHub repository and website URLs retain `Storia`.
 
-Fumitoria stores its workspace locally in the app WebView. It sends writing outside the device only when you configure a WebDAV folder, choose **Back up to cloud**, review the destination, and confirm the upload. WebDAV credentials stay in the operating system credential store.
+Fumitoria stores its workspace locally in the app WebView. Writing leaves the device only when you confirm a manual WebDAV backup or an optional AI review. WebDAV and review credentials use separate entries in the operating system credential store.
+
+### AI Review (desktop, off by default)
+
+1. Open **AI Review**, enter an OpenAI-compatible HTTPS base URL including the API version (for example, `https://example.org/v1`), model ID and API key, then save. This does not send a request.
+2. Highlight text in Markdown or explicitly choose **Whole draft**. Choose a review mode. Check the exact excerpt, instruction, model and destination before sending. The app posts these messages to `/chat/completions` under your base URL. The provider's terms and charges apply.
+3. Copy individual suggestions or the full reply. Replies do not edit your draft or enter its history. Cancelling stops waiting but cannot recall an accepted request. A timeout after 60 seconds or a lost response can still incur charges. Retry only after checking with the provider.
+4. Use **Remove settings and key** before changing providers or to disable review. Closing the tab clears the preview and reply.
+
+On Linux, unlock a desktop Secret Service keyring first. The browser-only preview does not provide native credentials or AI requests.
 
 Cloud sync, automatic backups, and file import/export are not available yet. Manual WebDAV backup is available in the desktop app. Clearing the app's site data or uninstalling it may remove the local workspace, so keep verified backups of important manuscripts.
 

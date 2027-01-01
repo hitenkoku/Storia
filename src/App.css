@@ -1106,3 +1106,30 @@ button.delete-button { color: #a02828; border-color: #bb7777; background: #fff8f
 .discovery-card span, .discovery-help { font-size: 0.8rem; line-height: 1.5; }
 .discovery-card small { color: #cfe5ca; }
 .discovery-panel button:focus-visible, .resume-note summary:focus-visible, .resume-note textarea:focus-visible { outline: 3px solid #8fbbdc; outline-offset: 3px; }
+
+.tabs { flex-wrap: wrap; }
+
+.ai-review, .ai-review form, .ai-review label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ai-review :is(input, select, button, pre) {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #ddd5ca;
+  border-radius: 6px;
+}
+
+.ai-review p, .ai-review pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ai-review pre {
+  max-height: 32vh;
+  overflow: auto;
+  font: inherit;
+}

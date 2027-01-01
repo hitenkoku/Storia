@@ -22,6 +22,7 @@ import "./App.css";
 import { DEFAULT_LINK_KIND, LINK_KINDS, isLinkKind, normalizeLinks, toggleItemLink, changeLinkKind, inheritLinks, updateForeshadow, type ItemLink, type LinkKind } from "./links";
 import { discoverItems, localDay, restoredItemId } from "./discovery";
 import { graphPositions, isolatedItemIds, writingStats } from "./exploration";
+import { AIReview } from "./AIReview";
 import { CloudBackup } from "./CloudBackup";
 import { deleteWorkItem } from "./deletion";
 import { WritingSoundSettings } from "./WritingSoundSettings";
@@ -726,7 +727,8 @@ function App() {
   const [verticalReading, setVerticalReading] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const focusToggleRef = useRef<HTMLButtonElement>(null);
-  const [view, setView] = useState<"preview" | "graph" | "spark">("preview");
+  const manuscript = useRef<HTMLTextAreaElement>(null);
+  const [view, setView] = useState<"preview" | "graph" | "spark" | "review">("preview");
   const [quickCapture, setQuickCapture] = useState("");
   const [startTemplate, setStartTemplate] = useState<StartTemplate>("blank");
   const [editingRevisionId, setEditingRevisionId] = useState("");
@@ -1508,6 +1510,7 @@ function App() {
           <label className="field-block markdown-field">
             <span>Markdown</span>
             <textarea
+              ref={manuscript}
               value={draft.body}
               onChange={(event) => updateDraft({ body: event.currentTarget.value })}
               onInput={playWritingSound}
@@ -1559,9 +1562,14 @@ function App() {
             <Sparkles size={16} aria-hidden="true" />
             {text.spark}
           </button>
+          <button type="button" aria-pressed={view === "review"} className={view === "review" ? "selected" : ""} onClick={() => setView("review")}>
+            AI Review
+          </button>
         </div>
 
-        {view === "preview" ? (
+        {view === "review" ? (
+          <AIReview key={selectedItem.id + ":" + locale} editor={manuscript} locale={locale} close={() => setView("preview")} />
+        ) : view === "preview" ? (
           <div className="preview-panel">
             <div className="reading-controls" role="group" aria-label={text.preview}>
               <button type="button" aria-pressed={!verticalReading} onClick={() => setVerticalReading(false)}>{text.horizontal}</button>
